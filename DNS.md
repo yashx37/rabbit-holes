@@ -1,4 +1,4 @@
-Background - when u do something in ur phone, u're using client-server architecture. Two things - Client and Server. 
+Whenever you do something in your phone that involves internet, you're most likely using client-server architecture. Two components - Client and Server. 
 Let's get to know them.
 
 **Client** - something that requests a service or a resource.
@@ -38,4 +38,98 @@ These are stored on DNS servers operated by the DNS hosting providers or domain 
 
 What if I buy a domain from one registrar (say GoDaddy) and want to host it using another provider (say Cloudflare) ?
 
-So, when you get a domain from say GoDaddy & choose say Cloudflare to host your DNS records, they give you `nameservers` that look something like `jack.ns.cloudflare.com`. A nameserver is a DNS server that holds or provides DNS information for a domain. You have to configure the nameservers with you registrar
+So, when you get a domain from say GoDaddy & choose say Cloudflare to host your DNS records, they give you `nameservers` that look something like `jack.ns.cloudflare.com`. A nameserver helps you lookup DNS records belonging to that domain or identify which DNS server can provide you the info about it. And you have to configure your provider's nameserver with your registrar.
+So the flow is like: you type `xyz.com` -> DNS resolution -> find the nameserver responsible for `xyz.com` -> ask that nameserver for the IP address of `xyz.com` -> get the IP address -> connect to the server
+
+And what if I want to change my hosting provider later ?
+
+create your account with provider, add your domain, recreate/import your existing DNS records, the new provider assigns you its nameservers, go to your registrar and replace it's nameservers with the new ones, wait for the delegation changes to propagate through DNS records - SIMPLE!
+
+Now. What does GoDaddy or a registrar actually do ? Who actually owns the domain I bought ?
+
+It registers domain names on your behalf and provides you extra features like domain renewal, domain transfer, nameserver management, domain locking etc. When you buy a domain, you're generally obtaining a time-limited registration right not the permanent ownership. The registrars manage that authoritative registration through relevant domain registry. For example, `.com` operated by Verisign, `.org` by Public Interest Registry, `. in` by NIXI's .IN registry
+
+So how does my computer discovers the nameserver responsible for `xyz.com` ?
+
+Here comes the DNS resolver (think of it as an intermediary that helps your computer find DNS answers). DNS has a hierarchy of servers : Root DNS servers, TLD DNS servers, Authoritative nameservers. So your DNS resolver contacts a root server, finds TLD servers, authoritative nameservers of your domain and queries that nameserver.
+
+Where does this resolver actually exist ?
+
+Generally, your computer is configured to use a recursive DNS resolver operated by someone else like Google, Cloudflare, Quad9 (these have their own IPs like `8.8.8.8` or `1.1.1.1`). Your ISP may also operate its own DNS resolvers. Two terms to note here: Stub resolver (the component on your computer that sends DNS queries to a configured resolver), Recursive resolver (the one that performs actual resolution proces by querying other DNS servers).
+
+But who provides my computer the recursive resolver's IP ?
+
+Your compuer gets teh DNS resolver's IP address through DHCP (Dynamic Host Configuration Protocol) when it joins a network. So when you connect to you home Wi-Fi, your router (may act as DNS forwarder) provides your computer with network configuration including your computer's IP address, subnet mask, default gateway, DNS resolver address.
+
+So the flow is : your pc (DNS configuration) -> wifi router (DNS forwarding) -> upstream recursive resolver -> The DNS hierarchy
+
+You can check your DNS configuration using below:
+
+for windows
+```
+ipconfig /all
+```
+
+for linux
+
+```
+resolvectl status [OR] cat /etc/resolv.conf
+```
+
+for mac
+```
+scutil --dns
+```
+
+
+Now. Let's see the DNS hierarchy in detail.
+
+**Root DNS Server** sits at the top and it knows where to find the DNS servers responsible for different Top-level domains (TLDs) like `.com`, `.org`, `.net`, `.in` etc. It has a list of TLD nameservers and their IP addresses. So it kinda points your resolver to the next level of the DNS hierarchy instead of handing it the exact IP address of `xyz.com`. This is called **DNS delegation**.
+
+so there's a nameserver for TLD server too in addtion for `xyz.com` ?
+
+YES. There are nameservers at each level of the DNS hierarchy. root nameservers know the nameservers for TLDs, the TLD nameservers know the authoritative nameservers for domains like `xyz.com`, and the `xyz.com` authoritative nameservers hold the actual DNS records for your domain.
+
+Cool. Now, the root server points the resolver to TLD server. but how ?
+
+here comes **DNS referral** - the root server sends a referral containing the TLD domain and its nameserver to your resolver additionally containing the IP of the nameserver for your resolver to know where exactly to go next.
+
+The authoritative nameserver for a domain can be outside (Out-of-bailiwick) or inside (In-bailiwick) the domain. When it's inside the domain there's a circular dependency here. And `Glue Records` are used to solve this. I want you to read about it yourself.
+
+After the referral from the root server, the **TLD nameserver** gives your resolver a referral to the **authoritative nameserver** and then the resolver contacts that authoritative nameserver to request the IP address of `xyz.com`.
+
+So the overall flow is like
+
+```
+Resolver
+   |
+   | Query: xyz.com
+   v
+Root server
+   |
+   | Referral: .com nameservers
+   v
+.com TLD server
+   |
+   | Referral: xyz.com nameservers
+   v
+xyz.com authoritative server
+   |
+   | Answer: IP address
+   v
+Resolver
+```
+
+Note that the root and TLD servers guide your resolver and the authoritative server provides the actual DNS answers.
+
+Now once the resolver reaches `xyz.com`'s authoritative nameserver, it asks for `xyz.com`'s IP address. The authoritative nameserver looks up its DNS records and returns a record containing something like:
+
+```
+xyz.com    300    IN    A    93.184.216.34
+```
+
+what are these fields ?
+
+`xyz.com` is the domain name (`NAME`), `300` is the `TTL` (how long the  record can be cached - in sec), `IN` (`CLASS` - Internet), `A` is `TYPE` (means the record contains IPv4 address), `93.184.216.34` is `RDATA` (the actual IP address).
+
+there are other `TYPE` too: `AAA` (IPv6 address), `MX` (mail server), `NS` (nameserver), `CNAME` (alias to other domain name).
