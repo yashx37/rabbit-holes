@@ -1,0 +1,17 @@
+---
+import { SOCIAL_LINKS, SITE_TITLE } from '../consts';
+import HeaderLink from './HeaderLink.astro';
+---
+
+<header>
+	<nav>
+		<h2><a href="/">{SITE_TITLE}</a></h2>
+		<div class="nav-links">
+			<HeaderLink href="/">Home</HeaderLink>
+			<HeaderLink href="/blog">Writing</HeaderLink>
+		</div>
+		<div class="nav-socials">
+			{SOCIAL_LINKS.map((social) => <a href={social.href} target="_blank" rel="noopener noreferrer">{social.label}</a>)}
+		</div>
+	</nav>
+</header>

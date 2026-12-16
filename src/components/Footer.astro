@@ -1,0 +1,12 @@
+---
+import { PROFILE_NAME, SOCIAL_LINKS } from '../consts';
+
+const today = new Date();
+---
+
+<footer>
+	<div>© {today.getFullYear()} {PROFILE_NAME}. All rights reserved.</div>
+	<div class="nav-socials">
+		{SOCIAL_LINKS.map((social) => <a href={social.href} target="_blank" rel="noopener noreferrer">{social.label}</a>)}
+	</div>
+</footer>

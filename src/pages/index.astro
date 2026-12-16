@@ -1,0 +1,43 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import FormattedDate from '../components/FormattedDate.astro';
+import { getCollection } from 'astro:content';
+import { PROFILE_BIO, SITE_DESCRIPTION } from '../consts';
+
+const posts = (await getCollection('blog')).sort(
+	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+const latestPost = posts[0];
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title='rabbitholes' description={SITE_DESCRIPTION} />
+	</head>
+	<body>
+		<Header />
+		<main>
+			<section class="intro">
+				<h1>Hi !</h1>
+				<p>{PROFILE_BIO}</p>
+				<p class="enjoy">Enjoy !!</p>
+			</section>
+
+			{latestPost && (
+				<section class="latest">
+					<p class="section-label">Recently published</p>
+					<a href={`/blog/${latestPost.id}/`}>
+						<h2>{latestPost.data.title}</h2>
+						<p class="date"><FormattedDate date={latestPost.data.pubDate} /></p>
+					</a>
+				</section>
+			)}
+
+			<p class="explore"><a href="/blog/">Explore all writing →</a></p>
+		</main>
+		<Footer />
+	</body>
+</html>

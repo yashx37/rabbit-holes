@@ -1,3 +1,9 @@
+---
+title: DNS - From Names to IP Addresses
+description: A from-scratch rabbit hole into how domain names become IP addresses.
+pubDate: 2026-12-16
+---
+
 Whenever you do something in your phone that involves internet, you're most likely using client-server architecture. Two components - Client and Server. 
 Let's get to know them.
 

@@ -1,0 +1,8 @@
+export {
+	SITE_TITLE,
+	SITE_DESCRIPTION,
+	SITE_URL,
+	PROFILE_NAME,
+	PROFILE_BIO,
+	SOCIAL_LINKS,
+} from './data/profile';

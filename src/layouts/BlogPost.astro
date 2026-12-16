@@ -1,0 +1,36 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import FormattedDate from '../components/FormattedDate.astro';
+import Header from '../components/Header.astro';
+
+type Props = CollectionEntry<'blog'>['data'];
+
+const { title, description, pubDate, updatedDate } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={title} description={description} />
+	</head>
+	<body>
+		<Header />
+		<main>
+			<nav class="post-nav" aria-label="Post navigation">
+				<a href="/">Home</a>
+				<a href="/blog/">Writing</a>
+			</nav>
+			<article>
+				<header class="post-header centered">
+					<h1>{title}</h1>
+					<p class="date"><FormattedDate date={pubDate} /></p>
+					{updatedDate && <p class="date">Last updated on <FormattedDate date={updatedDate} /></p>}
+				</header>
+				<slot />
+			</article>
+		</main>
+		<Footer />
+	</body>
+</html>
