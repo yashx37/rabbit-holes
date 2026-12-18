@@ -61,5 +61,107 @@ The runtime (say `runc`) makes system calls to the Linux kernel and the Kernel i
 
 what actually are namespaces and cgroups ?
 
-These are **Linux kernel features** that make containerization possible. Namespaces provide isolation - they control what a process can see and access. Eg: A PID namespace gives a container its own process view and processes inside one PID namespace can't automatically see processes belonging to another. Cgroups (Control Groups) manage the resource usage - they control how much of the host's resouces a group of processes can consume.
+These are **Linux kernel features** that make containerization possible. **Namespaces** provide **isolation** - they control what a process can see and access. Eg: A PID namespace gives a container its own process view and processes inside one PID namespace can't automatically see processes belonging to another. **Cgroups** (Control Groups) **manage the resource** usage - they control how much of the host's resouces a group of processes can consume.
+
+How does a namespace work then ?
+
+There can be different types of namespaces.Consider a PID namespace - normally Linux maintains a process hierarchy and every process has a PID. A PID namespace gives a group of processes its own isolated view of that process hierarchy. So when we create a new PID namespace, a process inside it can see itself as PID 1, even though the host sees the same process as PID 100 (both PIDs refer to the same process but from different namespace perspectives). The host can see processes inside the PID namespace, but processes inside that namespace don't automatically see the host's entire process list.
+
+> A process can have different PIDs in multiple nested PID namespaces. The host sees its PID from the host namespace, while the process sees its PID from its own namespace.
+
+There exists something called **Cgroup namespaces** too that **isolates** a process's view of the **cgroup hierarchy**. So a process inside a container can see its own cgroup as the root of its hierarchy rather than seeing the host's entire cgroup hierarchy. Note that - **Cgroups manage resource allocation and Cgroup namespaces isolate how that hierarchy appears to the processes.**
+
+There are other namespaces too - 
+
+- **Mount namespaces -** gives a group of processes its own view of filesystem mount points.
+- **Network namespaces -** gives a group of processes its own network environment
+- **UTS namespaces -** isolates the system identifiers, primarily the hostname and NIS domain name.
+- **User namespaces -** allows processes to have different user nad group ID mappings inside and outside the namespace
+- **IPC namespaces -** isolate certain IPC resources, such as System V IPC objects and POSIX message queues.
+
+What about Cgroups ?
+
+Linux organizes processes into cgroups and their resource usage is accounted for against that cgroup's limit. A cgroup in return can also have child groups.
+
+How is a Cgroup created ?
+
+Linux exposes cgroups through a virtual filesystem, usually mounted at `/sys/fs/cgroup`. With cgroup v2, you can create a cgroup by creating a directory:
+
+```
+sudo mkdir /sys/fs/cgroup/my-container
+```
+
+Now, to set a memory limit - say 512 MB:
+
+```
+echo 536870912 | sudo tee /sys/fs/cgroup/my-container/memory.max
+```
+
+> here, **memory.max** is a cgroup v2 **control file** and `536870912` sets the maximum memory limit to 512 MiB
+
+Now, to place a process inside this cgroup:
+
+```
+echo 1234 | sudo tee /sys/fs/cgroup/my-container/cgroup.procs
+```
+
+> here, `1234` is the process ID
+
+Cool. How do namespaces, cgroups etc. create an actual container ?
+
+A container runtime (**runc**) performs these sequence of operations to create a container:
+
+prepare the container's filesystem (**rootfs**) **->** create required namespaces to isolate the container's processes & OS-level resources **->** configure cgroups **->** setup & start the application process (the application process becomes the container's **main process - PID 1 inside its PID namespace**).
+
+COOL!! Now that you know what containers are, why they exist and how they provide isolation etc. So would we manually need to do these Linux kernel mechanisms to create a container of your app and send it to your friend ?
+
+NO. Here's where **Docker** comes into the picture.
+
+# Docker
+
+Docker is a **platform** that provides tools to build, distribute and run containers without requiring us to manually do all that Linux stuff. Docker kinda **orchestrates** those works (internally using **containerd/runc**). Note that - **Docker itself isn't a container.**
+
+So what does Docker actually consist of ?
+
+Docker consists of several components that work together. On a high level, the main components are **Docker Client**, **Docker Daemon** (dockerd), **Docker Engine**, **Docker Registry**, **containerd** and **runc**.
+
+What are these and how do they work ?
+
+1. **Docker Client**
+
+It's the main interface through which we communicate/interact with Docker. Some of the clients are the **Docker CLI**, **Docker Desktop** (GUI), **Docker Engine API** (a REST API).
+
+Most common is the **Docker CLI** helps us interact with Docker **via terminal**. 
+
+2. **Docker Daemon (dockerd)**
+
+It's a background process responsible for managing Docker resources. It runs in the background independently of the CLI.
+
+3. **Docker Engine**
+
+It's the core containerization technology that provides the functionality to buid and run containers. It **includes dockerd**, **APIs** and **other components** required to manage Docker resources.
+
+4. **Docker Registry**
+
+It's a service that stores and distributes some kinda packages/artifacts for your application (**images**) so they can be shared and retreived by the others.
+
+But what are **images** ?
+
+It's like a **template or a blueprint** that contains everything needed to create and run a container.
+
+So what does an image contain then ?
+
+It typically contains application code, runtime, libraries, dependencies, and filesystem structure required by the application. It is stored as files (and metadata) on the disk.
+
+> So an image is a blueprint of a container whereas a container itself is a running instance/execution environment. **We use the images to create the containers.**
+
+5. **containerd**
+
+It's a container **runtime** responsible for **managing** the container **lifecycle** (creating, starting, stopping).
+
+6. **runc**
+
+It's a **low-level container runtime** that actually **creates and runs containers.** It implements **OCI** (Open Container Initiative) Runtime Specification and uses Linux kernel mechanisms to create and run containers.
+
+> **containerd manages the container lifecycle and runc handles the low-level creation and execution of containers**
 
